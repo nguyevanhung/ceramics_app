@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'config/app_config.dart';
+import 'providers/index.dart';
 import 'utils/logger.dart';
+import 'views/product_list_screen.dart';
 
 void main() {
   AppLogger.info('Initializing ${AppConfig.appName} v${AppConfig.appVersion}');
@@ -12,125 +15,127 @@ class CeramicsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppConfig.appName,
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-          brightness: Brightness.light,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ProductProvider()),
+        ChangeNotifierProvider(create: (_) => CategoryProvider()),
+      ],
+      child: MaterialApp(
+        title: AppConfig.appName,
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.deepPurple,
+            brightness: Brightness.light,
+          ),
+          useMaterial3: true,
+          appBarTheme: const AppBarTheme(
+            centerTitle: true,
+            elevation: 0,
+          ),
         ),
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          centerTitle: true,
-          elevation: 0,
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.deepPurple,
+            brightness: Brightness.dark,
+          ),
+          useMaterial3: true,
         ),
+        home: const HomeScreen(),
       ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
-      home: const HomeScreen(),
     );
   }
 }
 
-/// Placeholder Home Screen
-class HomeScreen extends StatelessWidget {
+/// Home Screen with navigation
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _selectedIndex = 0;
+
+  late List<Widget> screens;
+
+  @override
+  void initState() {
+    super.initState();
+    // Load categories when app starts
+    Future.microtask(() {
+      context.read<CategoryProvider>().fetchCategories();
+    });
+
+    screens = [
+      Consumer<CategoryProvider>(
+        builder: (context, categoryProvider, _) {
+          return ProductListScreen(
+            categories: categoryProvider.categories,
+          );
+        },
+      ),
+      const PlaceholderScreen(title: 'Orders'),
+      const PlaceholderScreen(title: 'Reports'),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: screens[_selectedIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) => setState(() => _selectedIndex = index),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.shopping_bag),
+            label: 'Products',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.receipt),
+            label: 'Orders',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.bar_chart),
+            label: 'Reports',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Placeholder Screen for future screens
+class PlaceholderScreen extends StatelessWidget {
+  final String title;
+
+  const PlaceholderScreen({super.key, required this.title});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ceramics App'),
+        title: Text('$title (Coming Soon)'),
       ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
-              'Welcome to Ceramics Shop Management',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
+            Icon(
+              Icons.construction,
+              size: 64,
+              color: Colors.grey,
             ),
             const SizedBox(height: 16),
             Text(
-              'Version ${AppConfig.appVersion}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: () => _showDevInfo(context),
-              icon: const Icon(Icons.info),
-              label: const Text('App Configuration'),
+              '$title screen\nunder development',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showDevInfo(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('App Configuration'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _infoPair('App Name:', AppConfig.appName),
-              _infoPair('Version:', AppConfig.appVersion),
-              _infoPair('API Base URL:', AppConfig.apiBaseUrl),
-              _infoPair('API Version:', AppConfig.apiVersion),
-              _infoPair('Full API URL:', AppConfig.fullApiUrl),
-              _infoPair('Default Page Size:', '${AppConfig.defaultPageSize}'),
-              const SizedBox(height: 16),
-              const Text(
-                'Stage 1 - Setup Complete! ✅\n\n'
-                'Next: Stage 2 - API Integration\n'
-                '- Create data models\n'
-                '- Implement API services\n'
-                '- Test API connections',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _infoPair(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
       ),
     );
   }
