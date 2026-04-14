@@ -13,7 +13,7 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  late Future<ReportData> _reportDataFuture;
+  Future<ReportData>? _reportDataFuture;
   final OrderService _orderService = OrderService();
   
   // Filter state
@@ -26,7 +26,7 @@ class _ReportScreenState extends State<ReportScreen> {
   void initState() {
     super.initState();
     _productNameController = TextEditingController();
-    _loadReportData();
+    // Don't call _loadReportData() here - require user to apply filter first
   }
 
   @override
@@ -252,8 +252,18 @@ class _ReportScreenState extends State<ReportScreen> {
                   children: [
                     ElevatedButton.icon(
                       onPressed: () {
+                        final productName = _productNameController.text.trim();
+                        if (productName.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Vui lòng nhập tên sản phẩm'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
                         setState(() {
-                          _productName = _productNameController.text;
+                          _productName = productName;
                           _loadReportData();
                         });
                       },
@@ -268,7 +278,7 @@ class _ReportScreenState extends State<ReportScreen> {
                           _productName = '';
                           _fromDate = null;
                           _toDate = null;
-                          _loadReportData();
+                          _reportDataFuture = null;
                         });
                       },
                       icon: const Icon(Icons.clear),
@@ -281,31 +291,62 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
           // Data
           Expanded(
-            child: FutureBuilder<ReportData>(
-              future: _reportDataFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
-                }
-
-                if (!snapshot.hasData) {
-                  return const Center(
+            child: Builder(
+              builder: (context) {
+                // Show initial message if no filter applied
+                if (_reportDataFuture == null) {
+                  return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.bar_chart_rounded,
-                          size: 48,
-                          color: Colors.grey,
+                          size: 64,
+                          color: Colors.grey.shade300,
                         ),
-                        SizedBox(height: 16),
-                        Text('No report data available'),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Enter Product Name',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Fill in product name and click Apply to view statistics',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Colors.grey,
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
                       ],
                     ),
                   );
                 }
+
+                return FutureBuilder<ReportData>(
+                  future: _reportDataFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(),
+                      );
+                    }
+
+                    if (!snapshot.hasData) {
+                      return const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.bar_chart_rounded,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
+                            SizedBox(height: 16),
+                            Text('No report data available'),
+                          ],
+                        ),
+                      );
+                    }
 
                 final reportData = snapshot.data!;
                 
@@ -377,6 +418,8 @@ class _ReportScreenState extends State<ReportScreen> {
                       const SizedBox(height: 24),
                     ],
                   ),
+                );
+                  },
                 );
               },
             ),

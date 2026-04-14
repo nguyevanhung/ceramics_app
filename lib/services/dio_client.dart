@@ -213,20 +213,30 @@ class DioClient {
     T Function(dynamic)? fromJson,
   ) {
     try {
-      print('📡 _handleResponse debug:');
-      print('   response.data type: ${response.data.runtimeType}');
-      print('   response.data: ${response.data}');
-      
       final json = response.data as Map<String, dynamic>;
-      print('   json keys: ${json.keys.toList()}');
-      print('   json[isSuccess]: ${json['isSuccess']}');
-      print('   json[data] type: ${json['data'].runtimeType}');
       
-      final result = ApiResponse.fromJson(json, fromJson);
-      print('   ApiResponse result - isSuccess: ${result.isSuccess}, data: ${result.data}');
-      return result;
+      // Extract the actual data from the API response wrapper
+      final actualData = json['data'];
+      
+      // If no parser provided, keep raw data for service layer to handle
+      final parsedData = fromJson != null && actualData != null 
+          ? fromJson(actualData) 
+          : actualData;
+      
+      // Reconstruct the response in ApiResponse format
+      final wrappedResponse = {
+        'data': parsedData,
+        'isSuccess': json['isSuccess'] ?? true,
+        'message': json['message'] ?? 'Success',
+      };
+      
+      // Create ApiResponse directly since we've already handled fromJson
+      return ApiResponse<T>(
+        isSuccess: json['isSuccess'] ?? true,
+        message: json['message'] as String?,
+        data: parsedData as T?,
+      );
     } catch (e) {
-      print('   ❌ Exception in _handleResponse: $e');
       return ApiResponse<T>(
         isSuccess: false,
         message: 'Error parsing response: $e',
