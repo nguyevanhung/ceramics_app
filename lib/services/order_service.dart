@@ -40,28 +40,37 @@ class OrderService {
       queryParams['filter'] = jsonEncode(filter);
     }
 
-    final response = await _client.get<Map<String, dynamic>>(
-      AppConfig.ordersEndpoint,
-      queryParameters: queryParams,
-    );
-
-    if (response.isSuccess && response.data != null) {
-      final paginatedResponse = PaginatedResponse<Order>.fromJson(
-        response.data!,
-        (json) => Order.fromJson(json as Map<String, dynamic>),
+    try {
+      final response = await _client.get<Map<String, dynamic>>(
+        AppConfig.ordersEndpoint,
+        queryParameters: queryParams,
+        fromJson: (json) => json as Map<String, dynamic>,
       );
+
+      if (response.isSuccess && response.data != null) {
+        final paginatedResponse = PaginatedResponse<Order>.fromJson(
+          response.data!,
+          (json) => Order.fromJson(json as Map<String, dynamic>),
+        );
+        return ApiResponse(
+          isSuccess: true,
+          message: response.message,
+          data: paginatedResponse,
+        );
+      }
+
       return ApiResponse(
-        isSuccess: true,
-        message: response.message,
-        data: paginatedResponse,
+        isSuccess: false,
+        message: response.message ?? 'Failed to fetch orders',
+        data: null,
+      );
+    } catch (e) {
+      return ApiResponse(
+        isSuccess: false,
+        message: 'Error fetching orders: $e',
+        data: null,
       );
     }
-
-    return ApiResponse(
-      isSuccess: false,
-      message: response.message ?? 'Failed to fetch orders',
-      data: null,
-    );
   }
 
   /// Get single order by ID
@@ -134,28 +143,48 @@ class OrderService {
       queryParams['filter'] = jsonEncode(filter);
     }
 
-    final response = await _client.get<List<dynamic>>(
-      '${AppConfig.ordersEndpoint}/statistics/sold-products',
-      queryParameters: queryParams,
-    );
+    try {
+      final response = await _client.get<dynamic>(
+        '${AppConfig.ordersEndpoint}/statistics/sold-products',
+        queryParameters: queryParams,
+      );
 
-    if (response.isSuccess && response.data != null) {
-      final stats = response.data!
-          .map((item) =>
-              SoldProductStat.fromJson(item as Map<String, dynamic>))
-          .toList();
+      if (response.isSuccess && response.data != null) {
+        List<SoldProductStat> stats = [];
+        
+        // Handle both array and single object responses
+        if (response.data is List) {
+          // Array of products
+          stats = (response.data as List)
+              .map((item) =>
+                  SoldProductStat.fromJson(item as Map<String, dynamic>))
+              .toList();
+        } else if (response.data is Map) {
+          // Single product object
+          stats = [
+            SoldProductStat.fromJson(response.data as Map<String, dynamic>)
+          ];
+        }
+        
+        return ApiResponse(
+          isSuccess: true,
+          message: response.message,
+          data: stats,
+        );
+      }
+
       return ApiResponse(
-        isSuccess: true,
-        message: response.message,
-        data: stats,
+        isSuccess: false,
+        message: response.message ?? 'Failed to fetch statistics',
+        data: null,
+      );
+    } catch (e) {
+      return ApiResponse(
+        isSuccess: false,
+        message: 'Error: $e',
+        data: null,
       );
     }
-
-    return ApiResponse(
-      isSuccess: false,
-      message: response.message ?? 'Failed to fetch statistics',
-      data: null,
-    );
   }
 
   /// Get statistics: revenue by product
@@ -180,29 +209,53 @@ class OrderService {
 
     if (filter.isNotEmpty) {
       queryParams['filter'] = jsonEncode(filter);
+      print('🔍 Revenue API filter: $filter');
     }
 
-    final response = await _client.get<List<dynamic>>(
-      '${AppConfig.ordersEndpoint}/statistics/revenue-by-product',
-      queryParameters: queryParams,
-    );
+    try {
+      final response = await _client.get<dynamic>(
+        '${AppConfig.ordersEndpoint}/statistics/revenue-by-product',
+        queryParameters: queryParams,
+      );
 
-    if (response.isSuccess && response.data != null) {
-      final stats = response.data!
-          .map((item) =>
-              RevenueByProductStat.fromJson(item as Map<String, dynamic>))
-          .toList();
+      print('📊 Revenue API response - data type: ${response.data.runtimeType}, data: ${response.data}');
+
+      if (response.isSuccess && response.data != null) {
+        List<RevenueByProductStat> stats = [];
+        
+        // Handle both array and single object responses
+        if (response.data is List) {
+          // Array of products
+          stats = (response.data as List)
+              .map((item) =>
+                  RevenueByProductStat.fromJson(item as Map<String, dynamic>))
+              .toList();
+        } else if (response.data is Map) {
+          // Single product object
+          stats = [
+            RevenueByProductStat.fromJson(response.data as Map<String, dynamic>)
+          ];
+        }
+        
+        return ApiResponse(
+          isSuccess: true,
+          message: response.message,
+          data: stats,
+        );
+      }
+
       return ApiResponse(
-        isSuccess: true,
-        message: response.message,
-        data: stats,
+        isSuccess: false,
+        message: response.message ?? 'Failed to fetch statistics',
+        data: null,
+      );
+    } catch (e) {
+      print('❌ Revenue API error: $e');
+      return ApiResponse(
+        isSuccess: false,
+        message: 'Error: $e',
+        data: null,
       );
     }
-
-    return ApiResponse(
-      isSuccess: false,
-      message: response.message ?? 'Failed to fetch revenue statistics',
-      data: null,
-    );
   }
 }

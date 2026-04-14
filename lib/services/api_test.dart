@@ -203,7 +203,7 @@ class ApiIntegrationTest {
       if (response.isSuccess && response.data != null) {
         AppLogger.success('✅ Fetched ${response.data!.length} revenue stats');
         for (final stat in response.data!.take(3)) {
-          AppLogger.debug('   - ${stat.productName}: ${stat.revenue}đ');
+          AppLogger.debug('   - ${stat.productName}: ${stat.totalRevenue}đ');
         }
         if (response.data!.length > 3) {
           AppLogger.debug('   ... and ${response.data!.length - 3} more products');

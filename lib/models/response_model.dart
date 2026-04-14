@@ -52,14 +52,19 @@ class PaginatedResponse<T> {
     Map<String, dynamic> json,
     T Function(dynamic) fromJsonT,
   ) {
-    final itemsList = (json['items'] as List<dynamic>?)
+    // Handle both 'items' (custom format) and 'content' (standard API format)
+    final contentArray = (json['items'] ?? json['content']) as List<dynamic>?;
+    final itemsList = contentArray
             ?.map((item) => fromJsonT(item))
             .toList() ??
         [];
 
+    // Handle both 'totalCount' (custom) and 'totalElements' (standard API)
+    final totalCount = json['totalCount'] ?? json['totalElements'] as int? ?? 0;
+
     return PaginatedResponse<T>(
       items: itemsList,
-      totalCount: json['totalCount'] as int? ?? 0,
+      totalCount: totalCount as int,
       page: json['page'] as int? ?? 1,
       size: json['size'] as int? ?? 20,
       totalPages: json['totalPages'] as int? ?? 0,

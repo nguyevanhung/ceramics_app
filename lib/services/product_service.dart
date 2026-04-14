@@ -28,28 +28,37 @@ class ProductService {
       queryParams['filter'] = jsonEncode(filter);
     }
 
-    final response = await _client.get<Map<String, dynamic>>(
-      AppConfig.productsEndpoint,
-      queryParameters: queryParams,
-    );
-
-    if (response.isSuccess && response.data != null) {
-      final paginatedResponse = PaginatedResponse<Product>.fromJson(
-        response.data!,
-        (json) => Product.fromJson(json as Map<String, dynamic>),
+    try {
+      final response = await _client.get<Map<String, dynamic>>(
+        AppConfig.productsEndpoint,
+        queryParameters: queryParams,
+        fromJson: (json) => json as Map<String, dynamic>,
       );
+
+      if (response.isSuccess && response.data != null) {
+        final paginatedResponse = PaginatedResponse<Product>.fromJson(
+          response.data!,
+          (json) => Product.fromJson(json as Map<String, dynamic>),
+        );
+        return ApiResponse(
+          isSuccess: true,
+          message: response.message,
+          data: paginatedResponse,
+        );
+      }
+
       return ApiResponse(
-        isSuccess: true,
-        message: response.message,
-        data: paginatedResponse,
+        isSuccess: false,
+        message: response.message ?? 'Failed to fetch products',
+        data: null,
+      );
+    } catch (e) {
+      return ApiResponse(
+        isSuccess: false,
+        message: 'Error fetching products: $e',
+        data: null,
       );
     }
-
-    return ApiResponse(
-      isSuccess: false,
-      message: response.message ?? 'Failed to fetch products',
-      data: null,
-    );
   }
 
   /// Get single product by ID

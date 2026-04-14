@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../config/constants.dart';
 import '../models/index.dart';
+import '../providers/index.dart';
 
 /// Product Add/Edit Dialog
 class ProductFormDialog extends StatefulWidget {
@@ -131,31 +133,51 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
               ),
               const SizedBox(height: AppDimensions.paddingMedium),
 
-              // Category Dropdown
-              DropdownButtonFormField<String>(
-                value: _selectedCategoryId.isEmpty ? null : _selectedCategoryId,
-                decoration: InputDecoration(
-                  labelText: 'Category',
-                  border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusMedium),
-                  ),
-                  prefixIcon: const Icon(Icons.category),
-                ),
-                items: widget.categories
-                    .map((category) => DropdownMenuItem(
-                          value: category.id,
-                          child: Text(category.name),
-                        ))
-                    .toList(),
-                onChanged: (value) {
-                  setState(() => _selectedCategoryId = value ?? '');
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please select a category';
+              // Category Dropdown - Get from Provider
+              Consumer<CategoryProvider>(
+                builder: (context, categoryProvider, _) {
+                  final categories = categoryProvider.categories.isNotEmpty
+                      ? categoryProvider.categories
+                      : widget.categories;
+
+                  // Update selected category if empty
+                  if (_selectedCategoryId.isEmpty && categories.isNotEmpty) {
+                    Future.microtask(() {
+                      setState(() => _selectedCategoryId = categories.first.id);
+                    });
                   }
-                  return null;
+
+                  return DropdownButtonFormField<String>(
+                    value: _selectedCategoryId.isEmpty ? null : _selectedCategoryId,
+                    decoration: InputDecoration(
+                      labelText: 'Category',
+                      border: OutlineInputBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppDimensions.radiusMedium),
+                      ),
+                      prefixIcon: const Icon(Icons.category),
+                    ),
+                    items: categories
+                        .map((category) => DropdownMenuItem(
+                              value: category.id,
+                              child: Text(category.name),
+                            ))
+                        .toList(),
+                    onChanged: categories.isEmpty
+                        ? null
+                        : (value) {
+                            setState(() => _selectedCategoryId = value ?? '');
+                          },
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please select a category';
+                      }
+                      return null;
+                    },
+                    disabledHint: categories.isEmpty
+                        ? const Text('Loading categories...')
+                        : null,
+                  );
                 },
               ),
               const SizedBox(height: AppDimensions.paddingMedium),

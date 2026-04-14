@@ -19,28 +19,37 @@ class CategoryService {
       'sort': sort ?? '-CreatedOnDate',
     };
 
-    final response = await _client.get<Map<String, dynamic>>(
-      AppConfig.categoriesEndpoint,
-      queryParameters: queryParams,
-    );
-
-    if (response.isSuccess && response.data != null) {
-      final paginatedResponse = PaginatedResponse<Category>.fromJson(
-        response.data!,
-        (json) => Category.fromJson(json as Map<String, dynamic>),
+    try {
+      final response = await _client.get<Map<String, dynamic>>(
+        AppConfig.categoriesEndpoint,
+        queryParameters: queryParams,
+        fromJson: (json) => json as Map<String, dynamic>,
       );
+
+      if (response.isSuccess && response.data != null) {
+        final paginatedResponse = PaginatedResponse<Category>.fromJson(
+          response.data!,
+          (json) => Category.fromJson(json as Map<String, dynamic>),
+        );
+        return ApiResponse(
+          isSuccess: true,
+          message: response.message,
+          data: paginatedResponse,
+        );
+      }
+
       return ApiResponse(
-        isSuccess: true,
-        message: response.message,
-        data: paginatedResponse,
+        isSuccess: false,
+        message: response.message ?? 'Failed to fetch categories',
+        data: null,
+      );
+    } catch (e) {
+      return ApiResponse(
+        isSuccess: false,
+        message: 'Error fetching categories: $e',
+        data: null,
       );
     }
-
-    return ApiResponse(
-      isSuccess: false,
-      message: response.message ?? 'Failed to fetch categories',
-      data: null,
-    );
   }
 
   /// Get single category by ID

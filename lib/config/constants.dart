@@ -147,3 +147,7 @@ class AppFormats {
   static const String numberPattern = r'^[0-9]+$';
   static const String decimalPattern = r'^[0-9]+(\.[0-9]{1,2})?$';
 }
+
+class AppConstants {
+  static const String currencySymbol = '₫';
+}

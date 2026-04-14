@@ -9,18 +9,33 @@ class OrderItem {
   final double unitPrice;
   final int quantity;
   final double totalPrice;
+  final String? imageUrl; // For UI display
   final DateTime? createdOnDate;
 
   OrderItem({
-    required this.id,
-    required this.orderId,
+    this.id = '',
+    this.orderId = '',
     required this.productId,
     required this.productName,
-    required this.unitPrice,
+    this.unitPrice = 0,
     required this.quantity,
-    required this.totalPrice,
+    this.totalPrice = 0,
+    this.imageUrl,
     this.createdOnDate,
   });
+
+  // Constructor for creating new order items (with price)
+  OrderItem.create({
+    required this.productId,
+    required this.productName,
+    required double price,
+    required this.quantity,
+    this.imageUrl,
+  })  : id = '',
+        orderId = '',
+        unitPrice = price,
+        totalPrice = price * quantity,
+        createdOnDate = null;
 
   /// Convert JSON to OrderItem object
   factory OrderItem.fromJson(Map<String, dynamic> json) {
@@ -32,6 +47,7 @@ class OrderItem {
       unitPrice: _parseDouble(json['unitPrice']),
       quantity: json['quantity'] as int? ?? 0,
       totalPrice: _parseDouble(json['totalPrice']),
+      imageUrl: json['imageUrl'] as String?,
       createdOnDate: json['createdOnDate'] != null
           ? DateTime.tryParse(json['createdOnDate'] as String)
           : null,
@@ -48,6 +64,7 @@ class OrderItem {
       'unitPrice': unitPrice,
       'quantity': quantity,
       'totalPrice': totalPrice,
+      'imageUrl': imageUrl,
       'createdOnDate': createdOnDate?.toIso8601String(),
     };
   }
@@ -162,4 +179,31 @@ double _parseDouble(dynamic value) {
   if (value is int) return value.toDouble();
   if (value is String) return double.tryParse(value) ?? 0.0;
   return 0.0;
+}
+
+/// Request model for creating new order
+class CreateOrderRequest {
+  final String customerId;
+  final List<OrderItem> items;
+
+  CreateOrderRequest({
+    required this.customerId,
+    required this.items,
+  });
+
+  /// Convert to JSON for API request
+  Map<String, dynamic> toJson() {
+    return {
+      'customerId': customerId,
+      'items': items.map((item) => {
+        'productId': item.productId,
+        'productName': item.productName,
+        'price': item.unitPrice,
+        'quantity': item.quantity,
+      }).toList(),
+    };
+  }
+
+  @override
+  String toString() => 'CreateOrderRequest(customerId: $customerId, items: ${items.length})';
 }

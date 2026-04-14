@@ -41,16 +41,14 @@ class SoldProductStat {
 class RevenueByProductStat {
   final String productId;
   final String productName;
-  final double revenue;
-  final int orderCount;
   final int quantitySold;
+  final double totalRevenue;
 
   RevenueByProductStat({
     required this.productId,
     required this.productName,
-    required this.revenue,
-    required this.orderCount,
     required this.quantitySold,
+    required this.totalRevenue,
   });
 
   /// Convert JSON to RevenueByProductStat object
@@ -58,9 +56,8 @@ class RevenueByProductStat {
     return RevenueByProductStat(
       productId: json['productId'] as String? ?? '',
       productName: json['productName'] as String? ?? '',
-      revenue: _parseDouble(json['revenue']),
-      orderCount: json['orderCount'] as int? ?? 0,
       quantitySold: json['quantitySold'] as int? ?? 0,
+      totalRevenue: _parseDouble(json['totalRevenue']),
     );
   }
 
@@ -69,15 +66,14 @@ class RevenueByProductStat {
     return {
       'productId': productId,
       'productName': productName,
-      'revenue': revenue,
-      'orderCount': orderCount,
       'quantitySold': quantitySold,
+      'totalRevenue': totalRevenue,
     };
   }
 
   @override
   String toString() =>
-      'RevenueByProductStat(product: $productName, revenue: $revenue)';
+      'RevenueByProductStat(product: $productName, qty: $quantitySold, revenue: $totalRevenue)';
 }
 
 /// Parse double from various JSON formats

@@ -45,11 +45,8 @@ class DioClient {
     RequestInterceptorHandler handler,
   ) async {
     try {
-      // Try to get stored token first, fallback to dummy test token
-      String? token = await _getStoredToken();
-      token ??= 'dummy_test_token'; // Fallback to dummy token for demo
-      
-      if (token.isNotEmpty) {
+      final token = await _getStoredToken();
+      if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }
     } catch (e) {
@@ -216,9 +213,20 @@ class DioClient {
     T Function(dynamic)? fromJson,
   ) {
     try {
+      print('📡 _handleResponse debug:');
+      print('   response.data type: ${response.data.runtimeType}');
+      print('   response.data: ${response.data}');
+      
       final json = response.data as Map<String, dynamic>;
-      return ApiResponse.fromJson(json, fromJson);
+      print('   json keys: ${json.keys.toList()}');
+      print('   json[isSuccess]: ${json['isSuccess']}');
+      print('   json[data] type: ${json['data'].runtimeType}');
+      
+      final result = ApiResponse.fromJson(json, fromJson);
+      print('   ApiResponse result - isSuccess: ${result.isSuccess}, data: ${result.data}');
+      return result;
     } catch (e) {
+      print('   ❌ Exception in _handleResponse: $e');
       return ApiResponse<T>(
         isSuccess: false,
         message: 'Error parsing response: $e',
