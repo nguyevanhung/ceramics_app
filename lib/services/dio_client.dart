@@ -45,8 +45,11 @@ class DioClient {
     RequestInterceptorHandler handler,
   ) async {
     try {
-      final token = await _getStoredToken();
-      if (token != null && token.isNotEmpty) {
+      // Try to get stored token first, fallback to dummy test token
+      String? token = await _getStoredToken();
+      token ??= 'dummy_test_token'; // Fallback to dummy token for demo
+      
+      if (token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
       }
     } catch (e) {
